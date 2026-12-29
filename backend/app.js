@@ -12,6 +12,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use("/api/restaurants", require("./routers/restaurantRoutes"));
+app.use("/api/foods", require("./routers/foodRoutes"));
+
 app.use((req, res, next) => {
   res.status(404).json({
     success: false,
