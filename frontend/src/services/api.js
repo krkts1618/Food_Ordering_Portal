@@ -1,72 +1,90 @@
-const API_URL = "http://localhost:3000";
+const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
 
-const getRestaurant = async () => {
-  const response = await fetch(`${API_URL}/restaurants`);
-  return response.json();
+const request = async (endpoint, options = {}) => {
+  const response = await fetch(`${API_URL}${endpoint}`, options);
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("application/json")
+    ? await response.json()
+    : null;
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message || `Request failed with status ${response.status}`,
+    );
+  }
+
+  return data;
 };
 
-const getRestaurantById = async (id) => {
-  const response = await fetch(`${API_URL}/restaurants/${id}`);
-  return response.json();
+const getRestaurant = () => request("/restaurants");
+
+const getRestaurantById = (id) => request(`/restaurants/${id}`);
+
+const getFoods = (params = {}) => {
+  const searchParams = new URLSearchParams();
+
+  if (params.restaurantId) {
+    searchParams.set("restaurantId", params.restaurantId);
+  }
+  if (params.category && params.category !== "All") {
+    searchParams.set("category", params.category);
+  }
+  if (params.search && params.search.trim()) {
+    searchParams.set("search", params.search.trim());
+  }
+
+  const query = searchParams.toString();
+  return request(query ? `/foods?${query}` : "/foods");
 };
 
-const getFoods = async () => {
-  const response = await fetch(`${API_URL}/foods`);
-  return response.json();
-};
+const getFoodsById = (id) => request(`/foods/${id}`);
 
-const getFoodsById = async (id) => {
-  const response = await fetch(`${API_URL}/foods/${id}`);
-  return response.json();
-};
-
-const createItem = async (food) => {
-  const response = await fetch(`${API_URL}/foods`, {
+const createItem = (food) =>
+  request("/foods", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(food),
   });
-  return response.json();
-};
 
-const updateItem = async (id, food) => {
-  const response = await fetch(`${API_URL}/foods/${id}`, {
+const updateItem = (id, food) =>
+  request(`/foods/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(food),
   });
-  return response.json();
-};
 
-const deleteItem = async (id) => {
-  const response = await fetch(`${API_URL}/foods/${id}`, {
+const deleteItem = (id) =>
+  request(`/foods/${id}`, {
     method: "DELETE",
   });
-  return response.json();
-};
 
-const getOrder = async () => {
-  const response = await fetch(`${API_URL}/orders`);
-  return response.json();
-};
+const getOrder = () => request("/orders");
 
-const createOrder = async (order) => {
-  const response = await fetch(`${API_URL}/orders`, {
+const createOrder = (order) =>
+  request("/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(order),
   });
-  return response.json();
-};
 
-const updateOrder = async (id, order) => {
-  const response = await fetch(`${API_URL}/orders/${id}`, {
+const updateOrderStatus = (orderId, status) =>
+  request(`/orders/${orderId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+
+const cancelOrder = (orderId) =>
+  request(`/orders/${orderId}/cancel`, {
+    method: "PATCH",
+  });
+
+const updateOrder = (id, order) =>
+  request(`/orders/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(order),
   });
-  return response.json();
-};
 
 export {
   getRestaurant,
@@ -79,4 +97,6 @@ export {
   deleteItem,
   updateItem,
   updateOrder,
+  updateOrderStatus,
+  cancelOrder,
 };

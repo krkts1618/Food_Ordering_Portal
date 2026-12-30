@@ -23,6 +23,12 @@ const createRestaurant = async (req, res) => {
   return res.status(201).json(restaurant);
 };
 
+const createRestaurants = async (req, res) => {
+  const restaurantsData = req.body;
+  const restaurants = await Restaurant.insertMany(restaurantsData);
+  return res.status(201).json(restaurants);
+};
+
 const updateRestaurant = async (req, res) => {
   const { id } = req.params;
   const { name, rating, category, description, imageUrl } = req.body;
@@ -46,4 +52,5 @@ module.exports = {
   createRestaurant,
   updateRestaurant,
   deleteRestaurant,
+  createRestaurants,
 };

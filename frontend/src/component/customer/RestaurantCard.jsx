@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 const RestaurantCard = ({ restaurant }) => {
   return (
-    <Link to={`/restaurant/${restaurant.id}`} className="group block h-full">
+    <Link to={`/restaurant/${restaurant._id}`} className="group block h-full">
       <article className="food-card h-full overflow-hidden p-0 transition-all duration-300 hover:-translate-y-1 hover:border-brand/50">
         <div className="relative overflow-hidden">
           <img

@@ -115,7 +115,7 @@ const Home = () => {
         {!loading && !error && filteredRestaurants.length > 0 && (
           <div className="restaurant-grid">
             {filteredRestaurants.map((restaurant) => (
-              <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+              <RestaurantCard key={restaurant._id} restaurant={restaurant} />
             ))}
           </div>
         )}

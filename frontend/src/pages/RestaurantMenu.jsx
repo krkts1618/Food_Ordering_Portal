@@ -1,46 +1,79 @@
 import { useParams } from "react-router-dom";
 import { getRestaurantById, getFoods } from "../services/api.js";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import FoodCard from "../component/customer/FoodCard.jsx";
 import CategoryFilter from "../component/customer/CategoryFilter.jsx";
 import SearchBar from "../component/customer/SearchBar.jsx";
 
 const RestaurantMenu = () => {
   const { id } = useParams();
-  const [restaurant, setRestaurant] = useState({});
-  const [menuItems, setmenuItems] = useState([]);
-  const [category, setcategory] = useState("All");
+  const [restaurant, setRestaurant] = useState(null);
+  const [menuItems, setMenuItems] = useState([]);
+  const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
-  const [loading, setloading] = useState(true);
-  const [error, seterror] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [error, setError] = useState("");
+
   useEffect(() => {
-    async function fetchdata() {
+    let ignore = false;
+
+    async function fetchRestaurant() {
       try {
+        setLoading(true);
+        setError("");
         const res = await getRestaurantById(id);
-        setRestaurant(res);
-        const foodsData = await getFoods();
-        const foodItems = foodsData.filter(
-          (item) => String(item.restaurantId) === String(id),
-        );
-        setmenuItems(foodItems);
+        if (!ignore) {
+          setRestaurant(res);
+        }
       } catch (e) {
-        seterror(e.message || "Something went wrong.");
+        if (!ignore) {
+          setError(e.message || "Something went wrong.");
+        }
       } finally {
-        setloading(false);
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     }
-    fetchdata();
-  }, [id]);
-  const filteredMenu = useMemo(() => {
-    return menuItems.filter((item) => {
-      // Add defensive optional chaining (?) and toLowerCase()
-      const matchesCategory =
-        category === "All" ||
-        item.category?.toLowerCase() === category.toLowerCase();
 
-      return matchesCategory;
-    });
-  }, [menuItems, category]);
+    fetchRestaurant();
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    let ignore = false;
+
+    const timer = setTimeout(async () => {
+      try {
+        setMenuLoading(true);
+        setError("");
+        const foodItems = await getFoods({
+          restaurantId: id,
+          category,
+          search,
+        });
+        if (!ignore) {
+          setMenuItems(foodItems);
+        }
+      } catch (e) {
+        if (!ignore) {
+          setError(e.message || "Failed to load menu items.");
+        }
+      } finally {
+        if (!ignore) {
+          setMenuLoading(false);
+        }
+      }
+    }, 200);
+
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+  }, [id, category, search]);
 
   return (
     <div className="page-container py-8 flex flex-col gap-10">
@@ -96,15 +129,27 @@ const RestaurantMenu = () => {
             </div>
             <CategoryFilter
               activeCategory={category}
-              onCategoryClick={setcategory}
+              onCategoryClick={setCategory}
             />
           </section>
 
           <section>
-            {filteredMenu.length > 0 ? (
+            {menuLoading ? (
               <div className="food-grid">
-                {filteredMenu.map((item) => (
-                  <FoodCard key={item.id} food={item} />
+                {[1, 2, 3].map((item) => (
+                  <div key={item} className="food-card h-[280px] flex flex-col">
+                    <div className="skeleton h-40 w-full" />
+                    <div className="p-4 flex flex-col gap-3 mt-2">
+                      <div className="skeleton h-5 w-3/4" />
+                      <div className="skeleton h-4 w-1/2" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : menuItems.length > 0 ? (
+              <div className="food-grid">
+                {menuItems.map((item) => (
+                  <FoodCard key={item._id} food={item} />
                 ))}
               </div>
             ) : (

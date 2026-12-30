@@ -164,6 +164,7 @@ const updateOrderStatus = async (req, res, next) => {
 
     order.status = status;
     await order.save();
+    await order.populate("restaurantId", "name");
 
     res.status(200).json(order);
   } catch (err) {
@@ -187,6 +188,7 @@ const cancelOrder = async (req, res, next) => {
 
     order.status = "Cancelled";
     await order.save();
+    await order.populate("restaurantId", "name");
 
     res.status(200).json(order);
   } catch (err) {
